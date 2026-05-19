@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>游戏发行 · 营销ROI看板</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface2: #f1f0ec;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #6b6b66;
+    --text3: #a8a8a2;
+    --green: #1D9E75;
+    --green-bg: #E1F5EE;
+    --green-text: #0F6E56;
+    --amber: #BA7517;
+    --amber-bg: #FAEEDA;
+    --amber-text: #854F0B;
+    --red: #D85A30;
+    --red-bg: #FAECE7;
+    --red-text: #993C1D;
+    --blue: #378ADD;
+    --blue-bg: #E6F1FB;
+    --blue-text: #185FA5;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413;
+      --surface: #1e1e1c;
+      --surface2: #272724;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.18);
+      --text: #f0efeb;
+      --text2: #9a9a94;
+      --text3: #5a5a55;
+      --green-bg: #04342C; --green-text: #9FE1CB;
+      --amber-bg: #412402; --amber-text: #FAC775;
+      --red-bg: #4A1B0C; --red-text: #F0997B;
+      --blue-bg: #042C53; --blue-text: #85B7EB;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+
+  /* Layout */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: var(--surface); border-right: 0.5px solid var(--border); padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 4px; position: fixed; top: 0; left: 0; height: 100vh; z-index: 10; }
+  .main { margin-left: 220px; padding: 2rem; max-width: 1100px; flex: 1; }
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; height: auto; position: static; flex-direction: row; padding: 0.75rem; overflow-x: auto; border-right: none; border-bottom: 0.5px solid var(--border); }
+    .main { margin-left: 0; padding: 1rem; }
+  }
+
+  /* Sidebar */
+  .logo { font-size: 15px; font-weight: 600; color: var(--text); padding: 0.5rem 0.75rem 1.25rem; display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--border); margin-bottom: 0.5rem; }
+  .logo i { font-size: 20px; color: var(--blue); }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--radius-sm); cursor: pointer; color: var(--text2); font-size: 13.5px; transition: background 0.15s, color 0.15s; border: none; background: none; width: 100%; text-align: left; }
+  .nav-item i { font-size: 17px; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--surface2); color: var(--text); font-weight: 500; }
+  .sidebar-section { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.75rem 12px 0.25rem; }
+  @media (max-width: 768px) {
+    .logo { display: none; }
+    .sidebar-section { display: none; }
+    .nav-item { white-space: nowrap; }
+  }
+
+  /* Page header */
+  .page-header { margin-bottom: 1.5rem; }
+  .page-title { font-size: 22px; font-weight: 600; color: var(--text); }
+  .page-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+  .card-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 1rem; display: flex; align-items: center; gap: 7px; }
+  .card-title i { font-size: 16px; color: var(--text2); }
+
+  /* Metric cards */
+  .metric-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .metric { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 14px; }
+  .metric .lbl { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .metric .val { font-size: 21px; font-weight: 600; color: var(--text); }
+  .metric .hint { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* Tabs inside page */
+  .tabs { display: flex; gap: 2px; margin-bottom: 1.5rem; }
+  .tab { font-size: 13px; padding: 7px 16px; cursor: pointer; color: var(--text2); border-bottom: 2px solid transparent; background: none; border-top: none; border-left: none; border-right: none; border-radius: 0; margin-bottom: -1px; transition: color 0.15s; }
+  .tab.active { color: var(--text); border-bottom: 2px solid var(--text); font-weight: 500; }
+  .tab:hover:not(.active) { color: var(--text); }
+  .tab-border { border-bottom: 0.5px solid var(--border); margin-bottom: 1.5rem; }
+
+  /* Form */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+  .form-group input, .form-group select { width: 100%; padding: 8px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px; outline: none; transition: border-color 0.15s; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--blue); }
+  .form-group .hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  /* LTV grid */
+  .ltv-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  @media (max-width: 600px) { .ltv-grid { grid-template-columns: repeat(5, 1fr); } }
+  .ltv-item label { display: block; font-size: 10px; color: var(--text3); margin-bottom: 3px; text-align: center; font-weight: 500; }
+  .ltv-item input { width: 100%; padding: 5px 4px; border: 0.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); color: var(--text); font-size: 12px; text-align: right; outline: none; transition: border-color 0.15s, background 0.15s; }
+  .ltv-item input:focus { border-color: var(--blue); background: var(--surface); }
+  .ltv-item.key-day input { border-color: var(--border2); background: var(--surface); }
+  .ltv-item.key-day label { color: var(--text2); }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1.25rem; }
+  .btn { padding: 8px 18px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; border: 0.5px solid var(--border2); background: var(--surface); color: var(--text); transition: background 0.15s; font-weight: 500; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-danger { color: var(--red); border-color: var(--red-bg); }
+  .btn-danger:hover { background: var(--red-bg); }
+
+  /* Notice */
+  .notice { font-size: 12px; color: var(--text2); padding: 10px 14px; background: var(--surface2); border-radius: var(--radius-sm); margin-bottom: 1rem; line-height: 1.7; border-left: 3px solid var(--border2); }
+  .notice strong { color: var(--text); }
+
+  /* Badges */
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  .badge-green { background: var(--green-bg); color: var(--green-text); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-red { background: var(--red-bg); color: var(--red-text); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue-text); }
+  .badge-gray { background: var(--surface2); color: var(--text2); border: 0.5px solid var(--border); }
+
+  /* Month selector */
+  .month-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .month-bar select { font-size: 14px; padding: 7px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { font-size: 11px; font-weight: 600; color: var(--text2); text-align: right; padding: 7px 10px; border-bottom: 0.5px solid var(--border); white-space: nowrap; background: var(--surface2); }
+  th:first-child { text-align: left; border-radius: var(--radius-sm) 0 0 0; }
+  td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); text-align: right; color: var(--text); white-space: nowrap; }
+  td:first-child { text-align: left; font-weight: 500; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface2); }
+  .roi-positive { color: var(--green); font-weight: 600; }
+  .roi-negative { color: var(--red); font-weight: 600; }
+  .roi-near { color: var(--amber); font-weight: 600; }
+
+  /* Charts */
+  .chart-wrap { position: relative; width: 100%; height: 280px; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--text2); }
+  .chart-legend span { display: flex; align-items: center; gap: 5px; }
+  .chart-legend em { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+
+  /* Node toggle */
+  .node-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem; }
+  .node-btn { font-size: 11px; padding: 4px 10px; border-radius: 20px; cursor: pointer; border: 0.5px solid var(--border2); background: var(--surface2); color: var(--text2); transition: all 0.15s; }
+  .node-btn.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  /* Empty */
+  .empty { text-align: center; padding: 4rem 1rem; color: var(--text3); }
+  .empty i { font-size: 40px; display: block; margin-bottom: 12px; }
+  .empty p { font-size: 14px; }
+
+  /* Section gap */
+  .gap { margin-bottom: 1.25rem; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: var(--radius); font-size: 13px; font-weight: 500; z-index: 999; opacity: 0; transform: translateY(8px); transition: all 0.2s; pointer-events: none; box-shadow: var(--shadow); }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Export btn */
+  .export-row { display: flex; justify-content: flex-end; margin-bottom: 1rem; gap: 8px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo"><i class="ti ti-rocket"></i>营销ROI看板</div>
+    <div class="sidebar-section">功能</div>
+    <button class="nav-item active" onclick="nav('input')" id="nav-input"><i class="ti ti-edit"></i>数据录入</button>
+    <button class="nav-item" onclick="nav('overview')" id="nav-overview"><i class="ti ti-table"></i>ROI总览</button>
+    <button class="nav-item" onclick="nav('chart')" id="nav-chart"><i class="ti ti-chart-line"></i>趋势图表</button>
+    <div style="flex:1"></div>
+    <div class="sidebar-section">数据</div>
+    <button class="nav-item" onclick="exportJSON()"><i class="ti ti-download"></i>导出数据</button>
+    <button class="nav-item" onclick="document.getElementById('import-file').click()"><i class="ti ti-upload"></i>导入数据</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- 数据录入 -->
+    <section id="page-input">
+      <div class="page-header">
+        <div class="page-title">数据录入</div>
+        <div class="page-sub">录入每月广告花费、非广告花费与 LTV 数据，自动计算 ROI1~ROI30</div>
+      </div>
+
+      <div class="month-bar">
+        <span style="font-size:13px;color:var(--text2)">选择月份</span>
+        <select id="month-select" onchange="loadMonth()"></select>
+        <span class="badge badge-gray" id="month-status">新月份</span>
+      </div>
+
+      <div class="card gap">
+        <div class="card-title"><i class="ti ti-coin"></i>花费 & 用户数据</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>广告花费（元）</label>
+            <input type="number" id="ad-spend" placeholder="0" min="0" oninput="calcReq()">
+            <div class="hint">付费渠道广告投放总额</div>
+          </div>
+          <div class="form-group">
+            <label>非广告花费（元）</label>
+            <input type="number" id="non-ad-spend" placeholder="0" min="0" oninput="calcReq()">
+            <div class="hint">PR、KOL、活动等非广告成本</div>
+          </div>
+          <div class="form-group">
+            <label>新增用户数</label>
+            <input type="number" id="new-users" placeholder="0" min="0" oninput="calcReq()">
+            <div class="hint">本月引入的总新增用户</div>
+          </div>
+          <div class="form-group">
+            <label>目标 ROI1（%）</label>
+            <input type="number" id="target-roi1" placeholder="30" min="0" step="0.1" oninput="calcReq()">
+            <div class="hint">广告ROI1达标线，默认30%</div>
+          </div>
+        </div>
+        <div id="req-notice" style="display:none" class="notice"></div>
+      </div>
+
+      <div class="card gap">
+        <div class="card-title"><i class="ti ti-trending-up"></i>LTV 数据（D1~D30，累计，元/用户）</div>
+        <div class="notice">
+          填入每天的<strong>累计LTV</strong>（元/用户）。只需填关键节点（如 D1、D7、D14、D30），其余天数自动线性插值。<strong>黄色底色</strong>为推荐必填节点。
+        </div>
+        <div class="ltv-grid" id="ltv-grid"></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveMonth()"><i class="ti ti-check" style="vertical-align:-2px"></i> 保存本月数据</button>
+        <button class="btn" onclick="clearForm()">清空表单</button>
+        <button class="btn btn-danger" onclick="deleteMonth()">删除本月数据</button>
+      </div>
+    </section>
+
+    <!-- ROI总览 -->
+    <section id="page-overview" style="display:none">
+      <div class="page-header">
+        <div class="page-title">ROI 总览</div>
+        <div class="page-sub">各月 ROI1~ROI30 汇总，绿色=达标，橙色=接近，红色=未达标</div>
+      </div>
+      <div class="export-row">
+        <button class="btn" onclick="exportCSV()"><i class="ti ti-file-spreadsheet" style="vertical-align:-2px"></i> 导出 CSV</button>
+      </div>
+      <div class="metric-row" id="summary-metrics"></div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-table"></i>各月 ROI 明细</div>
+        <div class="table-wrap" id="roi-table"></div>
+      </div>
+    </section>
+
+    <!-- 趋势图表 -->
+    <section id="page-chart" style="display:none">
+      <div class="page-header">
+        <div class="page-title">趋势图表</div>
+        <div class="page-sub">各月 ROI 折线趋势 & 花费结构</div>
+      </div>
+      <div class="card gap">
+        <div class="card-title"><i class="ti ti-chart-line"></i>ROI 趋势对比</div>
+        <div class="node-btns" id="node-btns"></div>
+        <div class="chart-wrap"><canvas id="trend-chart" role="img" aria-label="各月ROI趋势折线图"></canvas></div>
+      </div>
+      <div class="card gap">
+        <div class="card-title"><i class="ti ti-chart-bar"></i>月度花费结构（万元）</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="spend-chart" role="img" aria-label="各月广告与非广告花费柱状图"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-users"></i>月度新增用户数</div>
+        <div class="chart-wrap" style="height:180px"><canvas id="user-chart" role="img" aria-label="各月新增用户数折线图"></canvas></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY = 'roi_board_v3';
+const ROI_NODES = [1,3,7,14,21,30];
+const KEY_DAYS = new Set([1,3,7,14,21,30]);
+let data = {};
+let trendChart=null, spendChart=null, userChart=null;
+let activeNodes = new Set([1,7,14,30]);
+let currentPage = 'input';
+
+/* ---- Storage ---- */
+function loadStore() { try { data = JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); } catch(e){ data={}; } }
+function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch(e){} }
+
+/* ---- Toast ---- */
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ---- Nav ---- */
+function nav(page) {
+  ['input','overview','chart'].forEach(p => {
+    document.getElementById('page-'+p).style.display = p===page ? '' : 'none';
+    document.getElementById('nav-'+p).classList.toggle('active', p===page);
+  });
+  currentPage = page;
+  if (page==='overview') renderOverview();
+  if (page==='chart') renderCharts();
+}
+
+/* ---- Month select ---- */
+function initMonthSelect() {
+  const sel = document.getElementById('month-select');
+  sel.innerHTML = '';
+  const now = new Date();
+  for (let i=0; i<36; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const val = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const label = `${d.getFullYear()}年${d.getMonth()+1}月`;
+    const opt = document.createElement('option');
+    opt.value=val; opt.textContent=label;
+    sel.appendChild(opt);
+  }
+}
+
+function getMonthLabel(m) { const [y,mo]=m.split('-'); return `${y}年${parseInt(mo)}月`; }
+
+function loadMonth() {
+  const m = document.getElementById('month-select').value;
+  const d = data[m];
+  const badge = document.getElementById('month-status');
+  if (d) {
+    document.getElementById('ad-spend').value = d.adSpend||'';
+    document.getElementById('non-ad-spend').value = d.nonAdSpend||'';
+    document.getElementById('new-users').value = d.users||'';
+    document.getElementById('target-roi1').value = d.targetRoi1||'';
+    for (let i=1;i<=30;i++) {
+      const el = document.getElementById('ltv-'+i);
+      el.value = d.ltv && d.ltv[i]!==undefined ? (+d.ltv[i]).toFixed(3) : '';
+    }
+    badge.textContent='已有数据'; badge.className='badge badge-green';
+  } else {
+    clearForm(false);
+    badge.textContent='新月份'; badge.className='badge badge-gray';
+  }
+  calcReq();
+}
+
+function clearForm(resetBadge=true) {
+  ['ad-spend','non-ad-spend','new-users','target-roi1'].forEach(id => document.getElementById(id).value='');
+  for(let i=1;i<=30;i++) document.getElementById('ltv-'+i).value='';
+  document.getElementById('req-notice').style.display='none';
+  if(resetBadge) { document.getElementById('month-status').textContent='新月份'; document.getElementById('month-status').className='badge badge-gray'; }
+}
+
+function deleteMonth() {
+  const m = document.getElementById('month-select').value;
+  if (!data[m]) { toast('该月份无数据'); return; }
+  if (!confirm(`确认删除 ${getMonthLabel(m)} 的所有数据？`)) return;
+  delete data[m];
+  saveStore();
+  clearForm(true);
+  toast('已删除');
+}
+
+/* ---- LTV grid ---- */
+function initLTVGrid() {
+  const g = document.getElementById('ltv-grid');
+  g.innerHTML = '';
+  for (let i=1;i<=30;i++) {
+    const d = document.createElement('div');
+    d.className = 'ltv-item' + (KEY_DAYS.has(i) ? ' key-day' : '');
+    d.innerHTML = `<label>D${i}${KEY_DAYS.has(i)?'★':''}</label><input type="number" id="ltv-${i}" placeholder="-" min="0" step="0.001" oninput="calcReq()">`;
+    g.appendChild(d);
+  }
+}
+
+/* ---- Interpolate LTV ---- */
+function getLTV() {
+  const raw={};
+  for(let i=1;i<=30;i++){
+    const v=parseFloat(document.getElementById('ltv-'+i).value);
+    if(!isNaN(v)&&v>=0) raw[i]=v;
+  }
+  const filled={};
+  const keys=Object.keys(raw).map(Number).sort((a,b)=>a-b);
+  if(!keys.length) return filled;
+  for(let i=1;i<=30;i++){
+    if(raw[i]!==undefined){filled[i]=raw[i];continue;}
+    const prev=keys.filter(k=>k<i).pop();
+    const next=keys.find(k=>k>i);
+    if(prev!==undefined&&next!==undefined) filled[i]=raw[prev]+(i-prev)/(next-prev)*(raw[next]-raw[prev]);
+    else if(prev!==undefined) filled[i]=raw[prev];
+    else if(next!==undefined) filled[i]=raw[next];
+  }
+  return filled;
+}
+
+/* ---- Req ROI notice ---- */
+function calcReq() {
+  const ad=parseFloat(document.getElementById('ad-spend').value)||0;
+  const nonAd=parseFloat(document.getElementById('non-ad-spend').value)||0;
+  const users=parseFloat(document.getElementById('new-users').value)||0;
+  const target=parseFloat(document.getElementById('target-roi1').value)||30;
+  const ltv1=parseFloat(document.getElementById('ltv-1').value)||0;
+  const total=ad+nonAd;
+  const notice=document.getElementById('req-notice');
+  if(total>0&&users>0){
+    const req=(target/100)*total/users;
+    const actual=ltv1>0?(ltv1*users/total*100):null;
+    let status='';
+    if(actual!==null){
+      if(actual>=target) status=`<span class="badge badge-green">✓ 已达标 ${actual.toFixed(1)}%</span>`;
+      else status=`<span class="badge badge-red">✗ 未达标 ${actual.toFixed(1)}%</span>`;
+    }
+    notice.style.display='block';
+    notice.innerHTML=`<strong>ROI1 达标要求：</strong>D1 LTV 需 ≥ <strong>¥${req.toFixed(4)}/用户</strong>　目标：<strong>${target}%</strong>　总花费：<strong>¥${total.toLocaleString()}</strong>　${status}`;
+  } else {
+    notice.style.display='none';
+  }
+}
+
+/* ---- Save ---- */
+function saveMonth() {
+  const m=document.getElementById('month-select').value;
+  const adSpend=parseFloat(document.getElementById('ad-spend').value)||0;
+  const nonAdSpend=parseFloat(document.getElementById('non-ad-spend').value)||0;
+  const users=parseFloat(document.getElementById('new-users').value)||0;
+  const targetRoi1=parseFloat(document.getElementById('target-roi1').value)||30;
+  const ltv=getLTV();
+  data[m]={adSpend,nonAdSpend,users,targetRoi1,ltv};
+  saveStore();
+  const badge=document.getElementById('month-status');
+  badge.textContent='已保存 ✓'; badge.className='badge badge-green';
+  toast(`${getMonthLabel(m)} 数据已保存`);
+}
+
+/* ---- ROI calc ---- */
+function calcROI(day,m){
+  const d=data[m];
+  if(!d) return null;
+  const total=(d.adSpend||0)+(d.nonAdSpend||0);
+  const users=d.users||0;
+  const ltv=d.ltv&&d.ltv[day];
+  if(ltv===undefined||total<=0||users<=0) return null;
+  return ltv*users/total*100;
+}
+
+/* ---- Overview ---- */
+function renderOverview(){
+  const months=Object.keys(data).sort();
+  const metricsEl=document.getElementById('summary-metrics');
+  const tableEl=document.getElementById('roi-table');
+  if(!months.length){
+    metricsEl.innerHTML='';
+    tableEl.innerHTML='<div class="empty"><i class="ti ti-database-off"></i><p>暂无数据，请先在「数据录入」页面录入月份数据</p></div>';
+    return;
+  }
+  let totAd=0,totNonAd=0,totUsers=0;
+  months.forEach(m=>{totAd+=data[m].adSpend||0;totNonAd+=data[m].nonAdSpend||0;totUsers+=data[m].users||0;});
+  const tot=totAd+totNonAd;
+  metricsEl.innerHTML=`
+    <div class="metric"><div class="lbl">总广告花费</div><div class="val">¥${(totAd/10000).toFixed(1)}<small style="font-size:13px">万</small></div><div class="hint">${months.length}个月累计</div></div>
+    <div class="metric"><div class="lbl">总非广告花费</div><div class="val">¥${(totNonAd/10000).toFixed(1)}<small style="font-size:13px">万</small></div><div class="hint">PR·KOL等</div></div>
+    <div class="metric"><div class="lbl">总花费</div><div class="val">¥${(tot/10000).toFixed(1)}<small style="font-size:13px">万</small></div><div class="hint">广告+非广告</div></div>
+    <div class="metric"><div class="lbl">总引入用户</div><div class="val">${totUsers.toLocaleString()}</div><div class="hint">累计新增</div></div>
+  `;
+  const showDays=[1,2,3,5,7,10,14,21,30];
+  let html='<table><thead><tr><th>月份</th><th>广告花费</th><th>非广告</th><th>用户数</th><th>目标ROI1</th>';
+  showDays.forEach(d=>html+=`<th>ROI${d}</th>`);
+  html+='</tr></thead><tbody>';
+  months.forEach(m=>{
+    const d=data[m];
+    html+=`<tr><td>${getMonthLabel(m)}</td><td>¥${((d.adSpend||0)/10000).toFixed(1)}万</td><td>¥${((d.nonAdSpend||0)/10000).toFixed(1)}万</td><td>${(d.users||0).toLocaleString()}</td><td><span class="badge badge-amber">${d.targetRoi1||30}%</span></td>`;
+    showDays.forEach(day=>{
+      const roi=calcROI(day,m);
+      if(roi===null){html+='<td style="color:var(--text3)">—</td>';return;}
+      const tgt=(d.targetRoi1||30)*Math.pow(day,0.35);
+      const cls=roi>=tgt?'roi-positive':roi>=tgt*0.8?'roi-near':'roi-negative';
+      html+=`<td class="${cls}">${roi.toFixed(1)}%</td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  tableEl.innerHTML=html;
+}
+
+/* ---- Charts ---- */
+const COLORS=['#1D9E75','#378ADD','#BA7517','#D85A30','#534AB7','#0F6E56'];
+function initNodeBtns(){
+  const el=document.getElementById('node-btns');
+  el.innerHTML='';
+  ROI_NODES.forEach(n=>{
+    const b=document.createElement('button');
+    b.className='node-btn'+(activeNodes.has(n)?' on':'');
+    b.textContent=`ROI${n}`;
+    b.onclick=()=>{
+      if(activeNodes.has(n)) activeNodes.delete(n); else activeNodes.add(n);
+      if(trendChart){trendChart.destroy();trendChart=null;}
+      renderCharts();
+    };
+    el.appendChild(b);
+  });
+}
+function renderCharts(){
+  initNodeBtns();
+  const months=Object.keys(data).sort();
+  if(!months.length) return;
+  const labels=months.map(getMonthLabel);
+  if(trendChart){trendChart.destroy();trendChart=null;}
+  const tCtx=document.getElementById('trend-chart');
+  const tDatasets=[...[...activeNodes].sort((a,b)=>a-b)].map((day,i)=>({
+    label:`ROI${day}`,
+    data:months.map(m=>{const r=calcROI(day,m);return r!==null?+r.toFixed(2):null;}),
+    borderColor:COLORS[i%COLORS.length],backgroundColor:'transparent',borderWidth:2,pointRadius:4,tension:0.3,spanGaps:true
+  }));
+  trendChart=new Chart(tCtx,{type:'line',data:{labels,datasets:tDatasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{size:11},padding:12}}},scales:{y:{ticks:{callback:v=>v+'%',font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:11}},grid:{display:false}}}}});
+
+  if(spendChart){spendChart.destroy();spendChart=null;}
+  const sCtx=document.getElementById('spend-chart');
+  spendChart=new Chart(sCtx,{type:'bar',data:{labels,datasets:[
+    {label:'广告花费',data:months.map(m=>+(((data[m].adSpend||0)/10000).toFixed(2))),backgroundColor:'#378ADD',borderRadius:3},
+    {label:'非广告花费',data:months.map(m=>+(((data[m].nonAdSpend||0)/10000).toFixed(2))),backgroundColor:'#9FE1CB',borderRadius:3}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{size:11},padding:12}}},scales:{x:{stacked:true,ticks:{font:{size:11}},grid:{display:false}},y:{stacked:true,ticks:{callback:v=>v+'万',font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}}}}});
+
+  if(userChart){userChart.destroy();userChart=null;}
+  const uCtx=document.getElementById('user-chart');
+  userChart=new Chart(uCtx,{type:'line',data:{labels,datasets:[{label:'新增用户',data:months.map(m=>data[m].users||0),borderColor:'#534AB7',backgroundColor:'rgba(83,74,183,0.08)',borderWidth:2,fill:true,tension:0.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:11}},grid:{display:false}}}}});
+}
+
+/* ---- Export CSV ---- */
+function exportCSV(){
+  const months=Object.keys(data).sort();
+  if(!months.length){toast('暂无数据');return;}
+  const days=[1,2,3,5,7,10,14,21,30];
+  let csv='月份,广告花费,非广告花费,用户数,目标ROI1';
+  days.forEach(d=>csv+=`,ROI${d}`);
+  csv+='\n';
+  months.forEach(m=>{
+    const d=data[m];
+    csv+=`${getMonthLabel(m)},${d.adSpend||0},${d.nonAdSpend||0},${d.users||0},${d.targetRoi1||30}`;
+    days.forEach(day=>{const r=calcROI(day,m);csv+=','+(r!==null?r.toFixed(2):'');});
+    csv+='\n';
+  });
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='roi_data.csv';a.click();
+  toast('CSV 已导出');
+}
+
+/* ---- Export/Import JSON ---- */
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='roi_backup.json';a.click();
+  toast('数据已导出');
+}
+function importJSON(e){
+  const file=e.target.files[0];if(!file) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const imported=JSON.parse(ev.target.result);
+      Object.assign(data,imported);
+      saveStore();
+      toast(`已导入 ${Object.keys(imported).length} 个月的数据`);
+      loadMonth();
+    }catch(err){toast('导入失败，文件格式不正确');}
+  };
+  r.readAsText(file);
+  e.target.value='';
+}
+
+/* ---- Init ---- */
+loadStore();
+initMonthSelect();
+initLTVGrid();
+loadMonth();
+</script>
+</body>
+</html>
